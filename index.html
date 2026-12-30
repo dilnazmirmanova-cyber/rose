@@ -271,36 +271,39 @@ function ribbon(P,side,len,rows,h,taper,color,delay,main=.5){
     const n=nrm(cross(T,W)), p=add(add(P(t),W,o*up*-1),n,.018*q*q);
     put(p,T,mul(W,up),w*1.04,l,color(t,q,l),delay(t)); }
 }
-function lily(F,t0,C,n=7){
-  const s=F.s, off=rnd()*6;
-  const at=v=>add(add(mul(F.x,v[0]),F.y,v[1]),F.z,v[2]);
-  for(let f=0;f<n;f++){ const a=off+f/n*2*PI, el=.32+.2*(f%2), d=at([cos(a)*cos(el),sin(el),sin(a)*cos(el)]);
-    const b0=add(F.p,d,.05*s), base=add(F.p,d,.27*s);
-    /* зелёная ножка цветка */
+function lily(F,t0,C,n=6){
+  const s=F.s, off=rnd()*6, at=v=>add(add(mul(F.x,v[0]),F.y,v[1]),F.z,v[2]);
+  const curve=(p0,M,L,dir)=>{ const pts=[p0]; for(let k=0;k<M;k++) pts.push(add(pts[k],dir((k+.5)/M),L/M));
+    return t=>{const x=max(0,min(M-.001,t*M)),k=x|0; return mix(pts[k],pts[k+1],x-k)}; };
+  for(let f=0;f<n;f++){ const a=off+f/n*2*PI, el=.34, d=at([cos(a)*cos(el),sin(el),sin(a)*cos(el)]), base=add(F.p,d,.2*s);
     for(let k=0;k<3;k++){ const X=nrm(cross(d,[.1,.2,1])), Z=cross(X,d), q=k*2.094, nn=add(mul(X,cos(q)),Z,sin(q));
-      for(const l of pack(.24*s,.05*s,0)) put(add(add(b0,d,l.x),nn,.016*s),d,nrm(cross(nn,d)),.053*s,l,mix(LEAF2,C[1],l.x/(.24*s)),t0); }
-    const X=nrm(cross(d,F.y)), Z=cross(X,d);
-    /* шесть узких лепестков, сильно закрученных назад */
-    for(let i=0;i<6;i++){ const q=i*PI/3+.3*f, e=add(mul(X,cos(q)),Z,sin(q)), sd=nrm(cross(d,e)), ph=rnd()*6, L=(.74+.05*(i%2))*s, M=30, pts=[base];
-      for(let k=0;k<M;k++){ const t=(k+.5)/M, g=.35+2.75*pow(t,1.25); pts.push(add(add(pts[k],d,cos(g)*L/M),e,sin(g)*L/M)); }
-      const P=t=>{const x=min(M-.001,t*M),k=x|0; return add(mix(pts[k],pts[k+1],x-k),sd,.022*s*sin(t*16+ph)*t)};
-      const tn=rr(.88,1.1);
-      ribbon(P,()=>sd,L,2,.066*s,t=>.5+.62*pow(sin(PI*min(1,.08+t*.9)),.7),
-        (t,q)=>{ let c=t<.4?mix(C[0],C[1],t/.4):mix(C[1],C[2],(t-.4)/.6); return mul(mix(c,RIM,q*.12*t),(.3+.75*t)*tn*(i%2?.78:1.05)); },t=>t0+.04+t*.12,.45); }
-    /* длинные тычинки дугой вверх */
-    for(let i=0;i<6;i++){ const q=i*PI/3+f, e=add(mul(X,cos(q)),Z,sin(q)), L=(i?1.18:1.4)*s*rr(.95,1.04), M=26, pts=[base];
-      const d0=nrm(add(add(d,e,.42),F.y,-.25)), d1=nrm(add(add(mul(F.y,.95),d,.5),e,.3));
-      for(let k=0;k<M;k++){ const t=(k+.5)/M; pts.push(add(pts[k],nrm(mix(d0,d1,smooth(t*.98))),L/M)); }
-      const P=t=>{const x=min(M-.001,t*M),k=x|0; return mix(pts[k],pts[k+1],x-k)};
-      ribbon(P,()=>nrm(cross(sub(P(.6),P(.4)),VIEW)),L,1,.031*s,()=>1,t=>mix([.6,.0,.03],[1,.2,.16],t),t=>t0+.12+t*.12,.5);
-      const tip=pts[M], T=nrm(cross(sub(pts[M],pts[M-2]),VIEW)), D1=nrm(sub(pts[M],pts[M-2]));
-      for(const l of pack(.07*s,.036*s,0)) put(add(tip,T,l.x-.035*s),T[0]<0?mul(T,-1):T,D1,.042*s,l,[1,.76,.3],t0+.25); }
+      for(const l of pack(.2*s,.05*s,0)) put(add(add(F.p,d,l.x),nn,.014*s),d,nrm(cross(nn,d)),.05*s,l,mix(LEAF2,C[1],l.x/(.2*s)),t0); }
+    /* поперечные оси цветка: e0 вверх, e1 вбок */
+    const e1=nrm(cross(d,F.y)), e0=cross(e1,d);
+    /* шесть узких лепестков раскрываются звездой и мягко загибаются назад */
+    for(let i=0;i<6;i++){ const q=i*PI/3+PI/6, e=add(mul(e0,cos(q)),e1,sin(q)), sd=nrm(cross(d,e)), ph=rnd()*6, L=(i%2?.8:.72)*s;
+      const c0=curve(base,30,L,t=>{const g=.3+2.55*pow(t,1.5); return add(mul(d,cos(g)),e,sin(g))});
+      const P=t=>add(c0(t),sd,.016*s*sin(t*15+ph)*t), tn=rr(.92,1.08)*(i%2?1:.8);
+      ribbon(P,()=>sd,L,2,.056*s,t=>.45+.7*pow(sin(PI*min(1,.1+t*.86)),.8),
+        (t,q)=>mul(t<.45?mix(C[0],C[1],t/.45):mix(C[1],C[2],(t-.45)/.55),(.34+.78*t)*tn),t=>t0+.04+t*.12,.45); }
+    /* длинные тычинки: выходят вперёд и плавно поднимаются дугой */
+    for(let i=0;i<6;i++){ const w=(i-2.5)/2.5, L=(1.5-.16*w*w)*s*rr(.97,1.03);
+      const d0=nrm(add(add(d,e1,.34*w),e0,-.3)), d1=nrm(add(add(mul(F.y,1),d,.34),e1,.2*w));
+      const P=curve(base,28,L,t=>nrm(mix(d0,d1,smooth(t*.94)))), T1=nrm(sub(P(1),P(.93)));
+      ribbon(P,()=>nrm(cross(sub(P(.6),P(.4)),VIEW)),L,1,.03*s,t=>1.15-.35*t,t=>mix([.62,.0,.03],[1,.26,.2],t),t=>t0+.12+t*.12,.5);
+      let X=nrm(cross(T1,VIEW)); if(X[0]<0) X=mul(X,-1);
+      for(const l of pack(.075*s,.034*s,0)) put(add(P(1),X,l.x-.0375*s),X,nrm(cross(VIEW,X)),.036*s,l,[1,.76,.3],t0+.25); }
   }
 }
+/* тонкий длинный лист */
+function blade(az,L,out,t0){ const e=[cos(az),0,sin(az)], pts=[[e[0]*.1,1.05,e[2]*.1]], M=26;
+  for(let k=0;k<M;k++){ const t=(k+.5)/M, g=.12+out*pow(t,1.6); pts.push(add(add(pts[k],[0,1,0],cos(g)*L/M),e,sin(g)*L/M)); }
+  const P=t=>{const x=max(0,min(M-.001,t*M)),k=x|0; return mix(pts[k],pts[k+1],x-k)}, sd=nrm(cross([0,1,0],e));
+  ribbon(P,()=>nrm(add(sd,VIEW,.35)),L,3,.034,t=>.35+.75*pow(sin(PI*min(1,.16+t*.82)),.7),(t,q)=>mul(mix(LEAF,LEAF2,.15+.6*t+.2*(1-q)),1),t=>t0+t*.12,.3); }
 /* букет: центр, размер, палитра */
 function bouquet(list,isLily,t){ list.forEach(([c,s,C],i)=>{
   const u=nrm(isLily?[c[0]*.24,1,.34]:[c[0]*.42+.04,.5+(c[1]-1.9)*.18,.8]), p=add(c,u,isLily?0:-.55*s);
-  stem([-c[0]*.1,.12,0],[c[0]*.04,1.0,isLily?-.12:-.05],add(p,u,isLily?-.45:-.35),p,.16,isLily?.62:.85);
+  stem([-c[0]*.1,.12,0],[c[0]*.04,1.0,isLily?-.12:-.05],add(p,u,isLily?-.45:-.35),p,.16,isLily?.46:.85);
   isLily?lily(frame(p,u,s),t+.03*i,C):rose(frame(p,u,s),t+.02*i,C); }); }
 const VASE=()=>vase([.95,.3,.28],[1,.9,.84],1.2);
 /* раздел «Розы» */
@@ -311,8 +314,9 @@ leaf([-.75,2.1,-.15],[-1,.9,.1],.42,.32); leaf([.78,2.2,-.15],[1,.8,.1],.42,.32)
 leaf([-.3,1.7,-.1],[-.9,.5,.2],.5,.3); leaf([.32,1.7,-.1],[.9,.5,.2],.5,.3);
 VASE(); const ROSES=finish();
 /* раздел «Лилия» */
-bouquet([[[0,2.86,.08],.48,FIRE],[[-.7,2.5,-.02],.39,FIRE],[[.72,2.56,-.05],.4,FIRE],[[-.4,1.95,.24],.35,FIRE],[[.44,2.0,.24],.35,FIRE]],true,.36);
-leaf([-.12,1.12,-.05],[-1,.6,.1],.56,.26); leaf([.12,1.12,-.05],[1,.55,.1],.56,.28); leaf([.02,1.12,.2],[-.05,.0,1],.3,.3);
+bouquet([[[.02,3.0,-.02],.37,FIRE],[[-.64,2.74,-.06],.34,FIRE],[[.66,2.8,-.08],.35,FIRE],
+  [[-1.02,2.2,.04],.32,FIRE],[[1.04,2.26,.02],.32,FIRE],[[-.36,2.18,.26],.33,FIRE],[[.38,2.22,.26],.33,FIRE]],true,.36);
+[[2.9,1.25,1.9],[.25,1.3,1.9],[2.4,.95,1.5],[.75,.95,1.6],[3.6,1.05,2.1],[5.8,1.05,2.0]].forEach(([a,L,o],i)=>blade(a,L,o,.24+.01*i));
 VASE(); const LILY=finish();
 
 /* ---------- ёлка ---------- */
